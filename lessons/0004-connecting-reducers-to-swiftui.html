@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lesson 0004: Connecting Reducers to SwiftUI Views</title>
+  <style>
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
+      
+      --swift-orange: #f05138;
+      --swift-orange-light: #fa7343;
+      --swift-gradient: linear-gradient(135deg, #fa7343 0%, #f05138 100%);
+      
+      --bg-primary: #ffffff;
+      --bg-secondary: #fbfbfd;
+      --bg-card: #f5f5f7;
+      --bg-code: #1c1c1e;
+      --text-code: #f2f2f7;
+      
+      --text-primary: #1d1d1f;
+      --text-secondary: #6e6e73;
+      --border: #d2d2d7;
+      
+      --code-keyword: #fc5fa8;
+      --code-type: #5dd8ff;
+      --code-string: #fc6a5d;
+      --code-comment: #6c7986;
+      --code-prop: #41a7fc;
+      
+      --color-correct: #34c759;
+      --color-incorrect: #ff3b30;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-primary: #000000;
+        --bg-secondary: #161617;
+        --bg-card: #1c1c1e;
+        --bg-code: #121214;
+        --text-code: #f2f2f7;
+        
+        --text-primary: #f5f5f7;
+        --text-secondary: #a1a1a6;
+        --border: #38383a;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.6;
+      margin: 0;
+      padding: 3rem 1.5rem 6rem;
+      display: flex;
+      justify-content: center;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 740px;
+    }
+
+    header {
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 1.5rem;
+      margin-bottom: 2.5rem;
+    }
+
+    .nav-links {
+      margin-bottom: 1rem;
+      font-size: 0.9rem;
+    }
+
+    .nav-links a {
+      color: var(--swift-orange);
+      text-decoration: none;
+    }
+
+    .badge {
+      display: inline-block;
+      background: var(--swift-gradient);
+      color: #ffffff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      margin-bottom: 0.75rem;
+    }
+
+    h1 {
+      font-size: 2.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0 0 0.5rem;
+    }
+
+    h2 {
+      font-size: 1.45rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin-top: 2.5rem;
+      margin-bottom: 0.75rem;
+      color: var(--text-primary);
+    }
+
+    p {
+      margin: 0 0 1.25rem;
+      color: var(--text-primary);
+    }
+
+    .mission-note {
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+    }
+
+    pre {
+      background-color: var(--bg-code);
+      color: var(--text-code);
+      border-radius: 12px;
+      padding: 1.25rem;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      line-height: 1.5;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+      margin: 1.25rem 0 2rem;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.9em;
+      padding: 0.15em 0.35em;
+      border-radius: 4px;
+      background-color: var(--bg-card);
+      color: var(--swift-orange);
+    }
+
+    pre code {
+      background: none;
+      padding: 0;
+      color: inherit;
+    }
+
+    .kw { color: var(--code-keyword); font-weight: 600; }
+    .tp { color: var(--code-type); }
+    .str { color: var(--code-string); }
+    .com { color: var(--code-comment); font-style: italic; }
+    .prop { color: var(--code-prop); }
+
+    .box {
+      background-color: var(--bg-card);
+      border-left: 4px solid var(--swift-orange);
+      border-radius: 0 10px 10px 0;
+      padding: 1.25rem 1.5rem;
+      margin: 2rem 0;
+    }
+
+    .box strong {
+      color: var(--swift-orange);
+    }
+
+    .quiz-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem;
+      margin: 2rem 0;
+    }
+
+    .quiz-title {
+      font-size: 1.15rem;
+      font-weight: 600;
+      margin-top: 0;
+      margin-bottom: 0.75rem;
+    }
+
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      margin-top: 1rem;
+    }
+
+    .quiz-option {
+      background: var(--bg-primary);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.05s ease;
+      font-size: 0.95rem;
+      text-align: left;
+      color: var(--text-primary);
+      width: 100%;
+    }
+
+    .quiz-option:hover {
+      border-color: var(--swift-orange);
+    }
+
+    .quiz-option:active {
+      transform: scale(0.99);
+    }
+
+    .quiz-option input[type="radio"] {
+      accent-color: var(--swift-orange);
+      transform: scale(1.15);
+      cursor: pointer;
+    }
+
+    .quiz-option.correct {
+      border-color: var(--color-correct);
+      background-color: rgba(52, 199, 89, 0.1);
+      font-weight: 500;
+    }
+
+    .quiz-option.incorrect {
+      border-color: var(--color-incorrect);
+      background-color: rgba(255, 59, 48, 0.1);
+    }
+
+    .quiz-feedback {
+      margin-top: 1.25rem;
+      padding: 1rem 1.25rem;
+      border-radius: 10px;
+      display: none;
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+
+    .quiz-feedback.show-correct {
+      display: block;
+      background-color: rgba(52, 199, 89, 0.12);
+      border: 1px solid var(--color-correct);
+      color: var(--text-primary);
+    }
+
+    .quiz-feedback.show-incorrect {
+      display: block;
+      background-color: rgba(255, 59, 48, 0.12);
+      border: 1px solid var(--color-incorrect);
+      color: var(--text-primary);
+    }
+
+    .primary-source {
+      margin-top: 3.5rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+    }
+
+    .primary-source a {
+      color: var(--swift-orange);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .primary-source a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <div class="nav-links">
+      <a href="0003-first-reducer-and-effects.html">&larr; Back to Lesson 0003</a>
+    </div>
+
+    <header>
+      <span class="badge">Modern TCA Core</span>
+      <h1>Lesson 0004: Connecting Reducers to SwiftUI Views</h1>
+      <p class="mission-note">Mission: Building <em>IsItDown</em>, a site availability checker app.</p>
+    </header>
+
+    <h2>The StoreOf type</h2>
+    <p>In modern TCA, a SwiftUI view references its feature reducer using a <strong>Store</strong>. Specifically, we use the typealias <code>StoreOf&lt;Feature&gt;</code>, which stands for <code>Store&lt;Feature.State, Feature.Action&gt;</code>.</p>
+
+    <p>The store does two things for the view:</p>
+    <ol>
+      <li>Exposes current state properties (e.g. <code>store.status</code>).</li>
+      <li>Provides a <code>send(...)</code> method to notify the reducer when users interact with the UI.</li>
+    </ol>
+
+    <h2>Two-way bindings with @Bindable</h2>
+    <p>When connecting UI controls like a <code>TextField</code> that need two-way data binding (reading and writing text as the user types), mark the store with Swift's <code>@Bindable</code> property wrapper.</p>
+
+    <pre><code><span class="kw">@Bindable</span> <span class="kw">var</span> <span class="prop">store</span>: <span class="tp">StoreOf</span>&lt;<span class="tp">SiteCheckFeature</span>&gt;</code></pre>
+
+    <p>This allows you to write <code>$store.urlString</code> directly, synchronizing text changes into the store without manual boilerplate.</p>
+
+    <h2>The complete SiteCheckView</h2>
+    <p>Here is the SwiftUI view implementation for the <em>IsItDown</em> checker:</p>
+
+    <pre><code><span class="kw">import</span> <span class="tp">SwiftUI</span>
+<span class="kw">import</span> <span class="tp">ComposableArchitecture</span>
+
+<span class="kw">struct</span> <span class="tp">SiteCheckView</span>: <span class="tp">View</span> {
+  <span class="kw">@Bindable</span> <span class="kw">var</span> <span class="prop">store</span>: <span class="tp">StoreOf</span>&lt;<span class="tp">SiteCheckFeature</span>&gt;
+
+  <span class="kw">var</span> <span class="prop">body</span>: <span class="kw">some</span> <span class="tp">View</span> {
+    <span class="tp">VStack</span>(spacing: 20) {
+      <span class="com">// 1. Two-way bound text field</span>
+      <span class="tp">TextField</span>(<span class="str">"Enter website URL"</span>, text: $store.urlString.sending(\.urlStringChanged))
+        .textFieldStyle(.roundedBorder)
+        .autocorrectionDisabled()
+        .textInputAutocapitalization(.never)
+
+      <span class="com">// 2. Dynamic status display</span>
+      <span class="kw">switch</span> store.status {
+      <span class="kw">case</span> .idle:
+        <span class="tp">Text</span>(<span class="str">"Ready to check"</span>)
+          .foregroundStyle(.secondary)
+
+      <span class="kw">case</span> .checking:
+        <span class="tp">ProgressView</span>(<span class="str">"Checking availability..."</span>)
+
+      <span class="kw">case let</span> .online(code):
+        <span class="tp">Label</span>(<span class="str">"Online (HTTP \(code))"</span>, systemImage: <span class="str">"checkmark.circle.fill"</span>)
+          .foregroundStyle(.green)
+
+      <span class="kw">case let</span> .offline(errorMsg):
+        <span class="tp">Label</span>(<span class="str">"Offline: \(errorMsg)"</span>, systemImage: <span class="str">"xmark.circle.fill"</span>)
+          .foregroundStyle(.red)
+      }
+
+      <span class="com">// 3. Button triggering the check action</span>
+      <span class="tp">Button</span>(<span class="str">"Check Now"</span>) {
+        store.send(.checkButtonTapped)
+      }
+      .buttonStyle(.borderedProminent)
+      .disabled(store.status == .checking)
+    }
+    .padding()
+  }
+}</code></pre>
+
+    <div class="box">
+      <p><strong>Notice how clean the view code is:</strong></p>
+      <ul>
+        <li>There is no networking code inside the button tap closure.</li>
+        <li>There are no raw state variables declared locally inside the view.</li>
+        <li>The view is a pure reflection of <code>store.status</code>. Whatever state the store holds, the view displays.</li>
+      </ul>
+    </div>
+
+    <h2>Interactive check</h2>
+    <div class="quiz-card">
+      <div class="quiz-title">Why does the Check Now button call store.send instead of calling URLSession directly?</div>
+      <p>Select the correct architectural explanation:</p>
+
+      <div class="quiz-options">
+        <label class="quiz-option" id="opt-1" onclick="checkAnswer(1)">
+          <input type="radio" name="quiz" id="radio-1">
+          <span>Views only announce user intent; business logic stays inside the reducer.</span>
+        </label>
+        <label class="quiz-option" id="opt-2" onclick="checkAnswer(2)">
+          <input type="radio" name="quiz" id="radio-2">
+          <span>SwiftUI views cannot legally call asynchronous functions from inside standard button closures.</span>
+        </label>
+        <label class="quiz-option" id="opt-3" onclick="checkAnswer(3)">
+          <input type="radio" name="quiz" id="radio-3">
+          <span>Direct networking in views automatically corrupts the device local storage database files.</span>
+        </label>
+      </div>
+
+      <div class="quiz-feedback" id="feedback-box"></div>
+    </div>
+
+    <div class="primary-source">
+      <p><strong>Recommended reading:</strong> <a href="https://pointfreeco.github.io/swift-composable-architecture/main/documentation/composablearchitecture/bindings" target="_blank">Point-Free Documentation: Bindings and Stores</a>.</p>
+      <p>Ask questions in chat, or let your assistant know when you are ready for Lesson 5 (Eliminating impossible UI states with enums).</p>
+    </div>
+  </main>
+
+  <script>
+    function checkAnswer(selected) {
+      const options = [document.getElementById('opt-1'), document.getElementById('opt-2'), document.getElementById('opt-3')];
+      const feedback = document.getElementById('feedback-box');
+
+      options.forEach(opt => {
+        opt.classList.remove('correct', 'incorrect');
+      });
+
+      if (selected === 1) {
+        options[0].classList.add('correct');
+        feedback.className = 'quiz-feedback show-correct';
+        feedback.innerHTML = '<strong>Correct!</strong> In TCA, views are strictly passive renderers. They emit actions describing user actions, while the reducer manages all state mutations and effect schedules.';
+      } else {
+        options[selected - 1].classList.add('incorrect');
+        options[0].classList.add('correct');
+        feedback.className = 'quiz-feedback show-incorrect';
+        if (selected === 2) {
+          feedback.innerHTML = '<strong>Incorrect.</strong> SwiftUI views can execute async code, but placing business logic in views breaks architecture and testing.';
+        } else {
+          feedback.innerHTML = '<strong>Incorrect.</strong> Networking in views does not corrupt databases, but it tangles UI code with side effects.';
+        }
+      }
+    }
+  </script>
+</body>
+</html>

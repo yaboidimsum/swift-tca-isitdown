@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lesson 0001: Modeling State with Value Types</title>
+  <style>
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
+      
+      --swift-orange: #f05138;
+      --swift-orange-light: #fa7343;
+      --swift-gradient: linear-gradient(135deg, #fa7343 0%, #f05138 100%);
+      
+      --bg-primary: #ffffff;
+      --bg-secondary: #fbfbfd;
+      --bg-card: #f5f5f7;
+      --bg-code: #1c1c1e;
+      --text-code: #f2f2f7;
+      
+      --text-primary: #1d1d1f;
+      --text-secondary: #6e6e73;
+      --border: #d2d2d7;
+      
+      --code-keyword: #fc5fa8;
+      --code-type: #5dd8ff;
+      --code-string: #fc6a5d;
+      --code-comment: #6c7986;
+      --code-prop: #41a7fc;
+      
+      --color-correct: #34c759;
+      --color-incorrect: #ff3b30;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-primary: #000000;
+        --bg-secondary: #161617;
+        --bg-card: #1c1c1e;
+        --bg-code: #121214;
+        --text-code: #f2f2f7;
+        
+        --text-primary: #f5f5f7;
+        --text-secondary: #a1a1a6;
+        --border: #38383a;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.6;
+      margin: 0;
+      padding: 3rem 1.5rem 6rem;
+      display: flex;
+      justify-content: center;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 740px;
+    }
+
+    header {
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 1.5rem;
+      margin-bottom: 2.5rem;
+    }
+
+    .badge {
+      display: inline-block;
+      background: var(--swift-gradient);
+      color: #ffffff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      margin-bottom: 0.75rem;
+    }
+
+    h1 {
+      font-size: 2.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0 0 0.5rem;
+    }
+
+    h2 {
+      font-size: 1.45rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin-top: 2.5rem;
+      margin-bottom: 0.75rem;
+      color: var(--text-primary);
+    }
+
+    p {
+      margin: 0 0 1.25rem;
+      color: var(--text-primary);
+    }
+
+    .mission-note {
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+    }
+
+    pre {
+      background-color: var(--bg-code);
+      color: var(--text-code);
+      border-radius: 12px;
+      padding: 1.25rem;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      line-height: 1.5;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+      margin: 1.25rem 0 2rem;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.9em;
+      padding: 0.15em 0.35em;
+      border-radius: 4px;
+      background-color: var(--bg-card);
+      color: var(--swift-orange);
+    }
+
+    pre code {
+      background: none;
+      padding: 0;
+      color: inherit;
+    }
+
+    .kw { color: var(--code-keyword); font-weight: 600; }
+    .tp { color: var(--code-type); }
+    .str { color: var(--code-string); }
+    .com { color: var(--code-comment); font-style: italic; }
+    .prop { color: var(--code-prop); }
+
+    .box {
+      background-color: var(--bg-card);
+      border-left: 4px solid var(--swift-orange);
+      border-radius: 0 10px 10px 0;
+      padding: 1.25rem 1.5rem;
+      margin: 2rem 0;
+    }
+
+    .box strong {
+      color: var(--swift-orange);
+    }
+
+    /* Interactive Quiz Widget */
+    .quiz-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem;
+      margin: 2rem 0;
+    }
+
+    .quiz-title {
+      font-size: 1.15rem;
+      font-weight: 600;
+      margin-top: 0;
+      margin-bottom: 0.75rem;
+    }
+
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      margin-top: 1rem;
+    }
+
+    .quiz-option {
+      background: var(--bg-primary);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.05s ease;
+      font-size: 0.95rem;
+      text-align: left;
+      color: var(--text-primary);
+      width: 100%;
+    }
+
+    .quiz-option:hover {
+      border-color: var(--swift-orange);
+    }
+
+    .quiz-option:active {
+      transform: scale(0.99);
+    }
+
+    .quiz-option input[type="radio"] {
+      accent-color: var(--swift-orange);
+      transform: scale(1.15);
+      cursor: pointer;
+    }
+
+    .quiz-option.correct {
+      border-color: var(--color-correct);
+      background-color: rgba(52, 199, 89, 0.1);
+      font-weight: 500;
+    }
+
+    .quiz-option.incorrect {
+      border-color: var(--color-incorrect);
+      background-color: rgba(255, 59, 48, 0.1);
+    }
+
+    .quiz-feedback {
+      margin-top: 1.25rem;
+      padding: 1rem 1.25rem;
+      border-radius: 10px;
+      display: none;
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+
+    .quiz-feedback.show-correct {
+      display: block;
+      background-color: rgba(52, 199, 89, 0.12);
+      border: 1px solid var(--color-correct);
+      color: var(--text-primary);
+    }
+
+    .quiz-feedback.show-incorrect {
+      display: block;
+      background-color: rgba(255, 59, 48, 0.12);
+      border: 1px solid var(--color-incorrect);
+      color: var(--text-primary);
+    }
+
+    .primary-source {
+      margin-top: 3.5rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+    }
+
+    .primary-source a {
+      color: var(--swift-orange);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .primary-source a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <span class="badge">Swift &amp; TCA Fundamentals</span>
+      <h1>Lesson 0001: Modeling State with Value Types</h1>
+      <p class="mission-note">Mission: Building <em>IsItDown</em>, a site availability checker app.</p>
+    </header>
+
+    <h2>The core rule</h2>
+    <p>In modern Swift and TCA, every piece of state is held in <strong>value types</strong> (<code>struct</code> and <code>enum</code>). You do not use reference types (<code>class</code>) for application state.</p>
+
+    <p>When you copy a value type, you get an independent copy. Mutating one instance never affects another. This guarantee makes TCA state predictable, race-free, and easy to test.</p>
+
+    <h2>Modeling the site checker</h2>
+    <p>For <em>IsItDown</em>, a user inputs a URL and checks whether the site is responsive. The check can be in one of four states at any moment:</p>
+
+    <pre><code><span class="kw">enum</span> <span class="tp">Status</span>: <span class="tp">Equatable</span>, <span class="tp">Sendable</span> {
+  <span class="kw">case</span> idle
+  <span class="kw">case</span> checking
+  <span class="kw">case</span> online(statusCode: <span class="tp">Int</span>)
+  <span class="kw">case</span> offline(message: <span class="tp">String</span>)
+}</code></pre>
+
+    <p>Notice the associated values: <code>statusCode</code> only exists when the site is online, and <code>message</code> only exists when offline. This eliminates impossible combinations like having an HTTP status code while in an idle state.</p>
+
+    <p>Next, we compose this enum inside a struct representing our screen state:</p>
+
+    <pre><code><span class="kw">struct</span> <span class="tp">SiteCheckState</span>: <span class="tp">Equatable</span>, <span class="tp">Sendable</span> {
+  <span class="kw">var</span> <span class="prop">urlString</span>: <span class="tp">String</span> = <span class="str">"https://apple.com"</span>
+  <span class="kw">var</span> <span class="prop">status</span>: <span class="tp">Status</span> = .idle
+}</code></pre>
+
+    <div class="box">
+      <strong>Key takeaway:</strong> When a screen state is a single <code>struct</code> composed of value types, the entire UI snapshot can be compared for equality, copied, and restored with zero side effects.
+    </div>
+
+    <h2>Understanding Equatable and Sendable</h2>
+    <p>Both <code>Status</code> and <code>SiteCheckState</code> declare conformance to <code>Equatable</code> and <code>Sendable</code>. Here is why each protocol exists and how to think about them:</p>
+
+    <div class="box">
+      <p><strong>Equatable: The Change Detector</strong></p>
+      <p><code>Equatable</code> allows comparing two values using <code>==</code>. When every property inside a struct is Equatable, Swift generates the comparison logic automatically.</p>
+      <p><em>The analogy:</em> Think of a digital fingerprint scanner. Before SwiftUI redraws a view, it compares the previous state snapshot to the current one. If <code>oldState == newState</code>, it skips the redraw. In unit tests, TCA uses <code>==</code> to assert that an action produced the exact state change you expected.</p>
+    </div>
+
+    <div class="box">
+      <p><strong>Sendable: The Concurrency Passport</strong></p>
+      <p><code>Sendable</code> tells the Swift compiler that data can safely cross from one thread, actor, or background task to another without causing data races.</p>
+      <p><em>The analogy:</em> Think of mailing a sealed paper photocopy versus sharing a live physical whiteboard. If two people on different teams write on the same whiteboard at the same time, they corrupt each other's notes (a data race). If you mail a sealed photocopy instead, the recipient can read or write on their own copy without interfering with yours. Value types are naturally Sendable because copying them creates an isolated instance.</p>
+    </div>
+
+    <h2>Interactive check</h2>
+    <div class="quiz-card">
+      <div class="quiz-title">Why do we model status as an enum with associated values?</div>
+      <p>Select the best architectural reason:</p>
+
+      <div class="quiz-options">
+        <label class="quiz-option" id="opt-1" onclick="checkAnswer(1)">
+          <input type="radio" name="quiz" id="radio-1">
+          <span>Enums make invalid state combinations impossible to represent in code.</span>
+        </label>
+        <label class="quiz-option" id="opt-2" onclick="checkAnswer(2)">
+          <input type="radio" name="quiz" id="radio-2">
+          <span>Enums increase performance by bypassing system stack memory allocation entirely.</span>
+        </label>
+        <label class="quiz-option" id="opt-3" onclick="checkAnswer(3)">
+          <input type="radio" name="quiz" id="radio-3">
+          <span>Enums permit child classes to inherit attributes across multiple screens.</span>
+        </label>
+      </div>
+
+      <div class="quiz-feedback" id="feedback-box"></div>
+    </div>
+
+    <div class="primary-source">
+      <p><strong>Recommended reading:</strong> <a href="https://docs.swift.org/swift-book/documentation/the-swift-programming-language/structuresandclasses/" target="_blank">Swift.org: Structures and Classes</a>.</p>
+      <p>Have questions or want to move to the next lesson? Ask your assistant directly in chat.</p>
+    </div>
+  </main>
+
+  <script>
+    function checkAnswer(selected) {
+      const options = [document.getElementById('opt-1'), document.getElementById('opt-2'), document.getElementById('opt-3')];
+      const feedback = document.getElementById('feedback-box');
+
+      options.forEach(opt => {
+        opt.classList.remove('correct', 'incorrect');
+      });
+
+      if (selected === 1) {
+        options[0].classList.add('correct');
+        feedback.className = 'quiz-feedback show-correct';
+        feedback.innerHTML = '<strong>Correct!</strong> Associated values bind payload data directly to the active state. You cannot accidentally read an HTTP status code while the state is idle or checking.';
+      } else {
+        options[selected - 1].classList.add('incorrect');
+        options[0].classList.add('correct');
+        feedback.className = 'quiz-feedback show-incorrect';
+        if (selected === 2) {
+          feedback.innerHTML = '<strong>Incorrect.</strong> Enums do not bypass stack memory allocation. Value types actually live on the stack by default.';
+        } else {
+          feedback.innerHTML = '<strong>Incorrect.</strong> Enums cannot inherit from classes or participate in class inheritance hierarchies.';
+        }
+      }
+    }
+  </script>
+</body>
+</html>

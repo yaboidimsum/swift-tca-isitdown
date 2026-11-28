@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lesson 0007: Effect Cancellation and Race Conditions</title>
+  <style>
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
+      
+      --swift-orange: #f05138;
+      --swift-orange-light: #fa7343;
+      --swift-gradient: linear-gradient(135deg, #fa7343 0%, #f05138 100%);
+      
+      --bg-primary: #ffffff;
+      --bg-secondary: #fbfbfd;
+      --bg-card: #f5f5f7;
+      --bg-code: #1c1c1e;
+      --text-code: #f2f2f7;
+      
+      --text-primary: #1d1d1f;
+      --text-secondary: #6e6e73;
+      --border: #d2d2d7;
+      
+      --code-keyword: #fc5fa8;
+      --code-type: #5dd8ff;
+      --code-string: #fc6a5d;
+      --code-comment: #6c7986;
+      --code-prop: #41a7fc;
+      
+      --color-correct: #34c759;
+      --color-incorrect: #ff3b30;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-primary: #000000;
+        --bg-secondary: #161617;
+        --bg-card: #1c1c1e;
+        --bg-code: #121214;
+        --text-code: #f2f2f7;
+        
+        --text-primary: #f5f5f7;
+        --text-secondary: #a1a1a6;
+        --border: #38383a;
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.6;
+      margin: 0;
+      padding: 3rem 1.5rem 6rem;
+      display: flex;
+      justify-content: center;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 740px;
+    }
+
+    header {
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 1.5rem;
+      margin-bottom: 2.5rem;
+    }
+
+    .nav-links {
+      margin-bottom: 1rem;
+      font-size: 0.9rem;
+    }
+
+    .nav-links a {
+      color: var(--swift-orange);
+      text-decoration: none;
+    }
+
+    .badge {
+      display: inline-block;
+      background: var(--swift-gradient);
+      color: #ffffff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      margin-bottom: 0.75rem;
+    }
+
+    h1 {
+      font-size: 2.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0 0 0.5rem;
+    }
+
+    h2 {
+      font-size: 1.45rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin-top: 2.5rem;
+      margin-bottom: 0.75rem;
+      color: var(--text-primary);
+    }
+
+    p {
+      margin: 0 0 1.25rem;
+      color: var(--text-primary);
+    }
+
+    .mission-note {
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+    }
+
+    pre {
+      background-color: var(--bg-code);
+      color: var(--text-code);
+      border-radius: 12px;
+      padding: 1.25rem;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      line-height: 1.5;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+      margin: 1.25rem 0 2rem;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.9em;
+      padding: 0.15em 0.35em;
+      border-radius: 4px;
+      background-color: var(--bg-card);
+      color: var(--swift-orange);
+    }
+
+    pre code {
+      background: none;
+      padding: 0;
+      color: inherit;
+    }
+
+    .kw { color: var(--code-keyword); font-weight: 600; }
+    .tp { color: var(--code-type); }
+    .str { color: var(--code-string); }
+    .com { color: var(--code-comment); font-style: italic; }
+    .prop { color: var(--code-prop); }
+
+    .box {
+      background-color: var(--bg-card);
+      border-left: 4px solid var(--swift-orange);
+      border-radius: 0 10px 10px 0;
+      padding: 1.25rem 1.5rem;
+      margin: 2rem 0;
+    }
+
+    .box.danger {
+      border-left-color: var(--color-incorrect);
+    }
+
+    .box strong {
+      color: var(--swift-orange);
+    }
+
+    .box.danger strong {
+      color: var(--color-incorrect);
+    }
+
+    .quiz-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem;
+      margin: 2rem 0;
+    }
+
+    .quiz-title {
+      font-size: 1.15rem;
+      font-weight: 600;
+      margin-top: 0;
+      margin-bottom: 0.75rem;
+    }
+
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      margin-top: 1rem;
+    }
+
+    .quiz-option {
+      background: var(--bg-primary);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.05s ease;
+      font-size: 0.95rem;
+      text-align: left;
+      color: var(--text-primary);
+      width: 100%;
+    }
+
+    .quiz-option:hover {
+      border-color: var(--swift-orange);
+    }
+
+    .quiz-option:active {
+      transform: scale(0.99);
+    }
+
+    .quiz-option input[type="radio"] {
+      accent-color: var(--swift-orange);
+      transform: scale(1.15);
+      cursor: pointer;
+    }
+
+    .quiz-option.correct {
+      border-color: var(--color-correct);
+      background-color: rgba(52, 199, 89, 0.1);
+      font-weight: 500;
+    }
+
+    .quiz-option.incorrect {
+      border-color: var(--color-incorrect);
+      background-color: rgba(255, 59, 48, 0.1);
+    }
+
+    .quiz-feedback {
+      margin-top: 1.25rem;
+      padding: 1rem 1.25rem;
+      border-radius: 10px;
+      display: none;
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+
+    .quiz-feedback.show-correct {
+      display: block;
+      background-color: rgba(52, 199, 89, 0.12);
+      border: 1px solid var(--color-correct);
+      color: var(--text-primary);
+    }
+
+    .quiz-feedback.show-incorrect {
+      display: block;
+      background-color: rgba(255, 59, 48, 0.12);
+      border: 1px solid var(--color-incorrect);
+      color: var(--text-primary);
+    }
+
+    .primary-source {
+      margin-top: 3.5rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+    }
+
+    .primary-source a {
+      color: var(--swift-orange);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .primary-source a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <div class="nav-links">
+      <a href="0006-managing-dependencies-with-dependencyclient.html">&larr; Back to Lesson 0006</a>
+    </div>
+
+    <header>
+      <span class="badge">Concurrency &amp; Lifecycle</span>
+      <h1>Lesson 0007: Effect Cancellation and Race Conditions</h1>
+      <p class="mission-note">Mission: Building <em>IsItDown</em>, a site availability checker app.</p>
+    </header>
+
+    <h2>The Bug: Race Conditions</h2>
+    <p>Imagine this common user scenario in <em>IsItDown</em>:</p>
+    <ol>
+      <li>User types <code>https://slow-site.com</code> and taps <strong>Check</strong> (Request A starts, taking 5 seconds).</li>
+      <li>One second later, user changes their mind, types <code>https://apple.com</code>, and taps <strong>Check</strong> (Request B starts, taking 0.3 seconds).</li>
+      <li>Request B finishes first: screen displays <strong>Online (HTTP 200)</strong> for Apple!</li>
+      <li>Four seconds later, Request A finishes late and delivers its result: the screen abruptly flips to <strong>Offline: Timed Out</strong> for slow-site!</li>
+    </ol>
+
+    <div class="box danger">
+      <p><strong>This is a classic Race Condition:</strong></p>
+      <p>An older, obsolete background request overwrote fresh data because network requests do not complete in chronological order.</p>
+    </div>
+
+    <h2>The Solution: .cancellable(id:) and cancelInFlight</h2>
+    <p>TCA solves this with a single modifier: <code>.cancellable(id:cancelInFlight:)</code>.</p>
+
+    <pre><code><span class="kw">@Reducer</span>
+<span class="kw">struct</span> <span class="tp">SiteCheckFeature</span> {
+  <span class="com">// 1. Define a unique cancellation ID token</span>
+  <span class="kw">private enum</span> <span class="tp">CancelID</span> { <span class="kw">case</span> siteCheck }
+
+  <span class="kw">var</span> <span class="prop">body</span>: <span class="kw">some</span> <span class="tp">ReducerOf</span>&lt;<span class="tp">Self</span>&gt; {
+    <span class="tp">Reduce</span> { state, action <span class="kw">in</span>
+      <span class="kw">switch</span> action {
+      <span class="kw">case</span> .checkButtonTapped:
+        state.status = .checking
+        <span class="kw">guard let</span> url = <span class="tp">URL</span>(string: state.urlString) <span class="kw">else</span> { ... }
+
+        <span class="kw">return</span> .run { send <span class="kw">in</span>
+          <span class="kw">let</span> code = <span class="kw">try await</span> <span class="kw">self</span>.siteCheckClient.checkAvailability(url)
+          <span class="kw">await</span> send(.checkResponseReceived(code))
+        } catch: { error, send <span class="kw">in</span>
+          <span class="kw">await</span> send(.checkFailed(error.localizedDescription))
+        }
+        <span class="com">// 2. Tag the effect and abort any existing running check!</span>
+        .cancellable(id: <span class="tp">CancelID</span>.siteCheck, cancelInFlight: <span class="kw">true</span>)
+
+      <span class="kw">case</span> .cancelButtonTapped:
+        <span class="com">// 3. Explicitly abort on user command</span>
+        state.status = .idle
+        <span class="kw">return</span> .cancel(id: <span class="tp">CancelID</span>.siteCheck)
+      }
+    }
+  }
+}</code></pre>
+
+    <div class="box">
+      <p><strong>What cancelInFlight: true does:</strong></p>
+      <p>Whenever a new <code>.checkButtonTapped</code> action arrives, TCA automatically finds any previous running task tagged with <code>CancelID.siteCheck</code>, sends a cooperative Swift concurrency cancellation signal to it, and aborts it immediately before starting the new request.</p>
+    </div>
+
+    <h2>Explicit Cancellation with .cancel(id:)</h2>
+    <p>If the user taps a <strong>"Cancel"</strong> button while a check is running, the reducer does two things:</p>
+    <ol>
+      <li>Mutates <code>state.status = .idle</code> (resets the UI spinner immediately).</li>
+      <li>Returns <code>.cancel(id: CancelID.siteCheck)</code> (stops the background network socket).</li>
+    </ol>
+
+    <h2>Interactive Check</h2>
+    <div class="quiz-card">
+      <div class="quiz-title">What problem does cancelInFlight: true prevent?</div>
+      <p>Select the correct architectural explanation:</p>
+
+      <div class="quiz-options">
+        <label class="quiz-option" id="opt-1" onclick="checkAnswer(1)">
+          <input type="radio" name="quiz" id="radio-1">
+          <span>Stale background responses arriving late and overwriting newer state results.</span>
+        </label>
+        <label class="quiz-option" id="opt-2" onclick="checkAnswer(2)">
+          <input type="radio" name="quiz" id="radio-2">
+          <span>Memory leaks caused by SwiftUI views holding references to deallocated structs.</span>
+        </label>
+        <label class="quiz-option" id="opt-3" onclick="checkAnswer(3)">
+          <input type="radio" name="quiz" id="radio-3">
+          <span>Compile errors that occur when reducers execute multiple async try await statements.</span>
+        </label>
+      </div>
+
+      <div class="quiz-feedback" id="feedback-box"></div>
+    </div>
+
+    <div class="primary-source">
+      <p><strong>Recommended reading:</strong> <a href="https://swiftpackageindex.com/pointfreeco/swift-composable-architecture/main/documentation/composablearchitecture/effects#Cancellation" target="_blank">Point-Free Documentation: Effect Cancellation</a>.</p>
+      <p>Ask questions in chat, or let your assistant know when you are ready for Lesson 8 (Debouncing live search input and timers).</p>
+    </div>
+  </main>
+
+  <script>
+    function checkAnswer(selected) {
+      const options = [document.getElementById('opt-1'), document.getElementById('opt-2'), document.getElementById('opt-3')];
+      const feedback = document.getElementById('feedback-box');
+
+      options.forEach(opt => {
+        opt.classList.remove('correct', 'incorrect');
+      });
+
+      if (selected === 1) {
+        options[0].classList.add('correct');
+        feedback.className = 'quiz-feedback show-correct';
+        feedback.innerHTML = '<strong>Correct!</strong> cancelInFlight: true immediately terminates prior in-flight effects sharing the same ID, preventing old requests from overwriting newer user interactions.';
+      } else {
+        options[selected - 1].classList.add('incorrect');
+        options[0].classList.add('correct');
+        feedback.className = 'quiz-feedback show-incorrect';
+        if (selected === 2) {
+          feedback.innerHTML = '<strong>Incorrect.</strong> Value types (structs) in TCA do not suffer from reference-counting memory retain cycles.';
+        } else {
+          feedback.innerHTML = '<strong>Incorrect.</strong> Multiple try await calls compile fine; cancelInFlight specifically manages async task lifecycles.';
+        }
+      }
+    }
+  </script>
+</body>
+</html>

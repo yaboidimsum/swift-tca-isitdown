@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lesson 0006: Managing Dependencies with @DependencyClient</title>
+  <style>
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
+      
+      --swift-orange: #f05138;
+      --swift-orange-light: #fa7343;
+      --swift-gradient: linear-gradient(135deg, #fa7343 0%, #f05138 100%);
+      
+      --bg-primary: #ffffff;
+      --bg-secondary: #fbfbfd;
+      --bg-card: #f5f5f7;
+      --bg-code: #1c1c1e;
+      --text-code: #f2f2f7;
+      
+      --text-primary: #1d1d1f;
+      --text-secondary: #6e6e73;
+      --border: #d2d2d7;
+      
+      --code-keyword: #fc5fa8;
+      --code-type: #5dd8ff;
+      --code-string: #fc6a5d;
+      --code-comment: #6c7986;
+      --code-prop: #41a7fc;
+      
+      --color-correct: #34c759;
+      --color-incorrect: #ff3b30;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-primary: #000000;
+        --bg-secondary: #161617;
+        --bg-card: #1c1c1e;
+        --bg-code: #121214;
+        --text-code: #f2f2f7;
+        
+        --text-primary: #f5f5f7;
+        --text-secondary: #a1a1a6;
+        --border: #38383a;
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.6;
+      margin: 0;
+      padding: 3rem 1.5rem 6rem;
+      display: flex;
+      justify-content: center;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 740px;
+    }
+
+    header {
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 1.5rem;
+      margin-bottom: 2.5rem;
+    }
+
+    .nav-links {
+      margin-bottom: 1rem;
+      font-size: 0.9rem;
+    }
+
+    .nav-links a {
+      color: var(--swift-orange);
+      text-decoration: none;
+    }
+
+    .badge {
+      display: inline-block;
+      background: var(--swift-gradient);
+      color: #ffffff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      margin-bottom: 0.75rem;
+    }
+
+    h1 {
+      font-size: 2.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0 0 0.5rem;
+    }
+
+    h2 {
+      font-size: 1.45rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin-top: 2.5rem;
+      margin-bottom: 0.75rem;
+      color: var(--text-primary);
+    }
+
+    p {
+      margin: 0 0 1.25rem;
+      color: var(--text-primary);
+    }
+
+    .mission-note {
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+    }
+
+    pre {
+      background-color: var(--bg-code);
+      color: var(--text-code);
+      border-radius: 12px;
+      padding: 1.25rem;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      line-height: 1.5;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+      margin: 1.25rem 0 2rem;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.9em;
+      padding: 0.15em 0.35em;
+      border-radius: 4px;
+      background-color: var(--bg-card);
+      color: var(--swift-orange);
+    }
+
+    pre code {
+      background: none;
+      padding: 0;
+      color: inherit;
+    }
+
+    .kw { color: var(--code-keyword); font-weight: 600; }
+    .tp { color: var(--code-type); }
+    .str { color: var(--code-string); }
+    .com { color: var(--code-comment); font-style: italic; }
+    .prop { color: var(--code-prop); }
+
+    .box {
+      background-color: var(--bg-card);
+      border-left: 4px solid var(--swift-orange);
+      border-radius: 0 10px 10px 0;
+      padding: 1.25rem 1.5rem;
+      margin: 2rem 0;
+    }
+
+    .box.danger {
+      border-left-color: var(--color-incorrect);
+    }
+
+    .box strong {
+      color: var(--swift-orange);
+    }
+
+    .box.danger strong {
+      color: var(--color-incorrect);
+    }
+
+    .quiz-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem;
+      margin: 2rem 0;
+    }
+
+    .quiz-title {
+      font-size: 1.15rem;
+      font-weight: 600;
+      margin-top: 0;
+      margin-bottom: 0.75rem;
+    }
+
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      margin-top: 1rem;
+    }
+
+    .quiz-option {
+      background: var(--bg-primary);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.05s ease;
+      font-size: 0.95rem;
+      text-align: left;
+      color: var(--text-primary);
+      width: 100%;
+    }
+
+    .quiz-option:hover {
+      border-color: var(--swift-orange);
+    }
+
+    .quiz-option:active {
+      transform: scale(0.99);
+    }
+
+    .quiz-option input[type="radio"] {
+      accent-color: var(--swift-orange);
+      transform: scale(1.15);
+      cursor: pointer;
+    }
+
+    .quiz-option.correct {
+      border-color: var(--color-correct);
+      background-color: rgba(52, 199, 89, 0.1);
+      font-weight: 500;
+    }
+
+    .quiz-option.incorrect {
+      border-color: var(--color-incorrect);
+      background-color: rgba(255, 59, 48, 0.1);
+    }
+
+    .quiz-feedback {
+      margin-top: 1.25rem;
+      padding: 1rem 1.25rem;
+      border-radius: 10px;
+      display: none;
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+
+    .quiz-feedback.show-correct {
+      display: block;
+      background-color: rgba(52, 199, 89, 0.12);
+      border: 1px solid var(--color-correct);
+      color: var(--text-primary);
+    }
+
+    .quiz-feedback.show-incorrect {
+      display: block;
+      background-color: rgba(255, 59, 48, 0.12);
+      border: 1px solid var(--color-incorrect);
+      color: var(--text-primary);
+    }
+
+    .primary-source {
+      margin-top: 3.5rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+    }
+
+    .primary-source a {
+      color: var(--swift-orange);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .primary-source a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <div class="nav-links">
+      <a href="0005-eliminating-impossible-states.html">&larr; Back to Lesson 0005</a>
+    </div>
+
+    <header>
+      <span class="badge">Dependencies &amp; Isolation</span>
+      <h1>Lesson 0006: Managing Dependencies with @DependencyClient</h1>
+      <p class="mission-note">Mission: Building <em>IsItDown</em>, a site availability checker app.</p>
+    </header>
+
+    <h2>The Problem: Hardcoded Side Effects</h2>
+    <p>In Lesson 3, our reducer called <code>URLSession.shared.data(from: url)</code> directly. While it worked, hardcoded singletons make unit testing impossible: tests will fail whenever your Wi-Fi is down or slow.</p>
+
+    <div class="box danger">
+      <p><strong>Never call singletons directly in reducers:</strong></p>
+      <ul>
+        <li><code>URLSession.shared</code></li>
+        <li><code>Date()</code> or <code>UUID()</code></li>
+        <li><code>UserDefaults.standard</code></li>
+      </ul>
+      <p>Hardcoding these produces nondeterministic code that breaks automated testing and Xcode previews.</p>
+    </div>
+
+    <h2>The Solution: Client Struct with @DependencyClient</h2>
+    <p>In modern TCA, external systems are modeled as simple Swift <strong>structs</strong> whose properties are closures, annotated with <code>@DependencyClient</code>:</p>
+
+    <pre><code><span class="kw">import</span> <span class="tp">ComposableArchitecture</span>
+<span class="kw">import</span> <span class="tp">Foundation</span>
+
+<span class="kw">@DependencyClient</span>
+<span class="kw">struct</span> <span class="tp">SiteCheckClient</span>: <span class="tp">Sendable</span> {
+  <span class="kw">var</span> <span class="prop">checkAvailability</span>: <span class="kw">@Sendable</span> (<span class="tp">URL</span>) <span class="kw">async throws</span> -&gt; <span class="tp">Int</span>
+}</code></pre>
+
+    <div class="box">
+      <p><strong>What is @DependencyClient?</strong></p>
+      <p>It is a macro that generates default failing implementations for all unassigned closures. If you run a test or preview without configuring the client, it loudly warns you instead of silently executing live network calls!</p>
+    </div>
+
+    <h2>The Complete SiteCheckClient.swift File</h2>
+    <p>Here is the full, production-ready client file with detailed comments explaining every moving piece:</p>
+
+    <pre><code><span class="kw">import</span> <span class="tp">ComposableArchitecture</span>
+<span class="kw">import</span> <span class="tp">Foundation</span>
+
+<span class="com">// =========================================================================</span>
+<span class="com">// SECTION 1: THE CONTRACT (The Interface)</span>
+<span class="com">// Features only look at this struct. They do not know or care how it works.</span>
+<span class="com">// =========================================================================</span>
+<span class="kw">@DependencyClient</span>
+<span class="kw">struct</span> <span class="tp">SiteCheckClient</span>: <span class="tp">Sendable</span> {
+  <span class="com">// A property holding an asynchronous throwing function (closure).</span>
+  <span class="com">// - Takes: URL</span>
+  <span class="com">// - Runs: async (in the background)</span>
+  <span class="com">// - Can fail: throws</span>
+  <span class="com">// - Returns: Int (HTTP status code, e.g. 200)</span>
+  <span class="com">//</span>
+  <span class="com">// @DependencyClient generates an initializer and produces clear test</span>
+  <span class="com">// failures if a test invokes this without providing a stub!</span>
+  <span class="kw">var</span> <span class="prop">checkAvailability</span>: <span class="kw">@Sendable</span> (<span class="tp">URL</span>) <span class="kw">async throws</span> -&gt; <span class="tp">Int</span>
+}
+
+<span class="com">// =========================================================================</span>
+<span class="com">// SECTION 2: THE PLUGS (DependencyKey Implementations)</span>
+<span class="com">// Conforming to DependencyKey tells TCA what default values to hand out.</span>
+<span class="com">// =========================================================================</span>
+<span class="kw">extension</span> <span class="tp">SiteCheckClient</span>: <span class="tp">DependencyKey</span> {
+
+  <span class="com">// PLUG A: Real life (App running on Simulator or physical iPhone).</span>
+  <span class="com">// Hits the actual outside world via URLSession.</span>
+  <span class="kw">static let</span> <span class="prop">liveValue</span> = <span class="tp">Self</span>(
+    checkAvailability: { url <span class="kw">in</span>
+      <span class="kw">let</span> (_, response) = <span class="kw">try await</span> <span class="tp">URLSession</span>.shared.data(from: url)
+      <span class="kw">return</span> (response <span class="kw">as?</span> <span class="tp">HTTPURLResponse</span>)?.statusCode ?? <span class="str">200</span>
+    }
+  )
+
+  <span class="com">// PLUG B: Xcode Previews (SwiftUI Canvas).</span>
+  <span class="com">// Notice the `_`: we ignore the input URL completely and return 200</span>
+  <span class="com">// immediately in 0ms so your SwiftUI canvas works offline instantly.</span>
+  <span class="kw">static let</span> <span class="prop">previewValue</span> = <span class="tp">Self</span>(
+    checkAvailability: { _ <span class="kw">in</span> <span class="str">200</span> }
+  )
+
+  <span class="com">// (Note: In unit tests, @DependencyClient automatically supplies a</span>
+  <span class="com">// testValue that fails loudly if unmocked, ensuring pure test control!)</span>
+}
+
+<span class="com">// =========================================================================</span>
+<span class="com">// SECTION 3: THE PHONEBOOK (DependencyValues Registration)</span>
+<span class="com">// Exposes this client onto the global `\.siteCheckClient` KeyPath.</span>
+<span class="com">// =========================================================================</span>
+<span class="kw">extension</span> <span class="tp">DependencyValues</span> {
+  <span class="kw">var</span> <span class="prop">siteCheckClient</span>: <span class="tp">SiteCheckClient</span> {
+    <span class="com">// GETTER: When a reducer reads @Dependency(\.siteCheckClient).</span>
+    <span class="com">// TCA looks up SiteCheckClient in its dictionary; falls back to liveValue/previewValue.</span>
+    <span class="kw">get</span> { <span class="kw">self</span>[<span class="tp">SiteCheckClient</span>.<span class="kw">self</span>] }
+
+    <span class="com">// SETTER: When a unit test or preview overrides the tool.</span>
+    <span class="com">// Saves the replacement stub into TCA's dictionary for this test run.</span>
+    <span class="kw">set</span> { <span class="kw">self</span>[<span class="tp">SiteCheckClient</span>.<span class="kw">self</span>] = newValue }
+  }
+}</code></pre>
+
+    <div class="box">
+      <p><strong>Quick Recap: DependencyKey vs DependencyValues</strong></p>
+      <ul>
+        <li><strong>DependencyKey (Protocol):</strong> Defines default implementations (<code>liveValue</code>, <code>previewValue</code>).</li>
+        <li><strong>DependencyValues (Container Struct):</strong> Global dictionary holding all tools. Exposes the nice dot syntax (<code>\.siteCheckClient</code>).</li>
+        <li><strong>The <code>_</code> symbol:</strong> In <code>previewValue</code>, <code>_</code> ignores the incoming URL because preview stubs don't need real inputs.</li>
+      </ul>
+    </div>
+
+    <h2>Using @Dependency in Reducers</h2>
+    <p>Now, our reducer does not know or care whether it is talking to a real network, an in-memory test stub, or a mock:</p>
+
+    <pre><code><span class="kw">@Reducer</span>
+<span class="kw">struct</span> <span class="tp">SiteCheckFeature</span> {
+  <span class="kw">@ObservableState</span>
+  <span class="kw">struct</span> <span class="tp">State</span>: <span class="tp">Equatable</span> { ... }
+
+  <span class="kw">enum</span> <span class="tp">Action</span>: <span class="tp">Equatable</span> { ... }
+
+  <span class="com">// Injected dependency</span>
+  <span class="kw">@Dependency</span>(\.siteCheckClient) <span class="kw">var</span> <span class="prop">siteCheckClient</span>
+
+  <span class="kw">var</span> <span class="prop">body</span>: <span class="kw">some</span> <span class="tp">ReducerOf</span>&lt;<span class="tp">Self</span>&gt; {
+    <span class="tp">Reduce</span> { state, action <span class="kw">in</span>
+      <span class="kw">switch</span> action {
+      <span class="kw">case</span> .checkButtonTapped:
+        state.status = .checking
+        <span class="kw">guard let</span> url = <span class="tp">URL</span>(string: state.urlString) <span class="kw">else</span> {
+          state.status = .offline(message: <span class="str">"Invalid URL"</span>)
+          <span class="kw">return</span> .none
+        }
+
+        <span class="kw">return</span> .run { send <span class="kw">in</span>
+          <span class="kw">do</span> {
+            <span class="kw">let</span> code = <span class="kw">try await</span> <span class="kw">self</span>.siteCheckClient.checkAvailability(url)
+            <span class="kw">await</span> send(.checkResponseReceived(code))
+          } <span class="kw">catch</span> {
+            <span class="kw">await</span> send(.checkFailed(error.localizedDescription))
+          }
+        }
+      ...
+      }
+    }
+  }
+}</code></pre>
+
+    <h2>Understanding .run and React Context Comparison</h2>
+    <div class="box">
+      <p><strong>Where does <code>.run</code> come from?</strong></p>
+      <p>It is shorthand for <code>Effect&lt;Action&gt;.run { send in ... }</code>. Because reducers are strictly synchronous, they cannot execute <code>await</code> directly in a <code>switch</code> case. <code>.run</code> is TCA's bridge into asynchronous Swift concurrency, spawning background work and providing an async <code>send</code> function to feed the final response action back into the store.</p>
+      
+      <p><strong>Coming from React? Think of it like this:</strong></p>
+      <ul>
+        <li><strong><code>@Dependency</code> = <code>useContext()</code></strong>: Grabs a shared service without prop-drilling it down through every layer of the reducer tree. Overridable anywhere for testing.</li>
+        <li><strong><code>return .none</code> = Pure state mutation</strong>: Updates in-memory state only (like a pure state dispatch).</li>
+        <li><strong><code>return .run { send in ... }</code> = Side effect dispatch</strong>: Like spawning an isolated async <code>useEffect</code> that dispatches a new action once background networking finishes.</li>
+      </ul>
+    </div>
+
+    <h2>Understanding \. (Swift KeyPaths)</h2>
+    <div class="box">
+      <p><strong>What does <code>\.</code> mean in Swift?</strong></p>
+      <p>The backslash-dot <code>\.</code> syntax is a <strong>Swift KeyPath</strong>. A KeyPath is a type-safe reference to a property or enum case, rather than reading or executing a value immediately.</p>
+      <ul>
+        <li><code>\.siteCheckClient</code> is shorthand for <code>\DependencyValues.siteCheckClient</code>.</li>
+        <li>Swift already knows <code>@Dependency(...)</code> takes a KeyPath rooted at <code>DependencyValues</code>, so you omit the type name and write <code>\.siteCheckClient</code>.</li>
+        <li>Think of it like an address or pointer: <em>"Point to the property named <code>siteCheckClient</code> inside the global dependency container."</em></li>
+      </ul>
+
+      <p><strong>The Mental Model: Verbs (Actions) vs. Blueprints (Addresses)</strong></p>
+      <table style="width: 100%; border-collapse: collapse; margin-top: 0.75rem; font-size: 0.92rem;">
+        <thead>
+          <tr style="border-bottom: 2px solid var(--border); text-align: left;">
+            <th style="padding: 0.5rem;">Method</th>
+            <th style="padding: 0.5rem;">Role</th>
+            <th style="padding: 0.5rem;">Syntax</th>
+            <th style="padding: 0.5rem;">Why?</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="border-bottom: 1px solid var(--border);">
+            <td style="padding: 0.5rem;"><code>store.send(...)</code></td>
+            <td style="padding: 0.5rem;"><strong>The Caller</strong> (Verb)</td>
+            <td style="padding: 0.5rem;"><code>.checkButtonTapped</code> (No <code>\.</code>)</td>
+            <td style="padding: 0.5rem;">You are <em>initiating</em> a real event with concrete values right now.</td>
+          </tr>
+          <tr>
+            <td style="padding: 0.5rem;"><code>store.receive(...)</code></td>
+            <td style="padding: 0.5rem;"><strong>The Listener</strong> (Blueprint)</td>
+            <td style="padding: 0.5rem;"><code>\.checkResponseReceived</code> (Always <code>\.</code>)</td>
+            <td style="padding: 0.5rem;">You are waiting to match against an expected <em>case shape</em> from background work.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Full Architecture &amp; Unit Test Example</h2>
+    <p>Here is how the 3 files look together in real code, with zero mock files needed:</p>
+
+    <pre><code><span class="com">// =========================================================================</span>
+<span class="com">// File 1: Clients/SiteCheckClient.swift (Production plumbing)</span>
+<span class="com">// =========================================================================</span>
+<span class="kw">@DependencyClient</span>
+<span class="kw">struct</span> <span class="tp">SiteCheckClient</span>: <span class="tp">Sendable</span> {
+  <span class="kw">var</span> <span class="prop">checkAvailability</span>: <span class="kw">@Sendable</span> (<span class="tp">URL</span>) <span class="kw">async throws</span> -&gt; <span class="tp">Int</span>
+}
+
+<span class="kw">extension</span> <span class="tp">SiteCheckClient</span>: <span class="tp">DependencyKey</span> {
+  <span class="kw">static let</span> <span class="prop">liveValue</span> = <span class="tp">Self</span>(
+    checkAvailability: { url <span class="kw">in</span>
+      <span class="kw">let</span> (_, res) = <span class="kw">try await</span> <span class="tp">URLSession</span>.shared.data(from: url)
+      <span class="kw">return</span> (res <span class="kw">as?</span> <span class="tp">HTTPURLResponse</span>)?.statusCode ?? <span class="str">200</span>
+    }
+  )
+}
+
+<span class="kw">extension</span> <span class="tp">DependencyValues</span> {
+  <span class="kw">var</span> <span class="prop">siteCheckClient</span>: <span class="tp">SiteCheckClient</span> {
+    <span class="kw">get</span> { <span class="kw">self</span>[<span class="tp">SiteCheckClient</span>.<span class="kw">self</span>] }
+    <span class="kw">set</span> { <span class="kw">self</span>[<span class="tp">SiteCheckClient</span>.<span class="kw">self</span>] = newValue }
+  }
+}
+
+<span class="com">// =========================================================================</span>
+<span class="com">// File 2: Features/SiteCheck/SiteCheckFeature.swift (Reducer logic)</span>
+<span class="com">// =========================================================================</span>
+<span class="kw">@Reducer</span>
+<span class="kw">struct</span> <span class="tp">SiteCheckFeature</span> {
+  <span class="kw">@ObservableState</span>
+  <span class="kw">struct</span> <span class="tp">State</span>: <span class="tp">Equatable</span> {
+    <span class="kw">var</span> <span class="prop">urlString</span>: <span class="tp">String</span> = <span class="str">"https://apple.com"</span>
+    <span class="kw">var</span> <span class="prop">status</span>: <span class="tp">SiteStatus</span> = .idle
+  }
+
+  <span class="kw">enum</span> <span class="tp">Action</span>: <span class="tp">Equatable</span> {
+    <span class="kw">case</span> checkButtonTapped
+    <span class="kw">case</span> checkResponseReceived(<span class="tp">Int</span>)
+    <span class="kw">case</span> checkFailed(<span class="tp">String</span>)
+  }
+
+  <span class="kw">@Dependency</span>(\.siteCheckClient) <span class="kw">var</span> <span class="prop">siteCheckClient</span>
+
+  <span class="kw">var</span> <span class="prop">body</span>: <span class="kw">some</span> <span class="tp">ReducerOf</span>&lt;<span class="tp">Self</span>&gt; {
+    <span class="tp">Reduce</span> { state, action <span class="kw">in</span>
+      <span class="kw">switch</span> action {
+      <span class="kw">case</span> .checkButtonTapped:
+        state.status = .checking
+        <span class="kw">guard let</span> url = <span class="tp">URL</span>(string: state.urlString) <span class="kw">else</span> {
+          state.status = .offline(message: <span class="str">"Invalid URL"</span>)
+          <span class="kw">return</span> .none
+        }
+        <span class="kw">return</span> .run { send <span class="kw">in</span>
+          <span class="kw">do</span> {
+            <span class="kw">let</span> code = <span class="kw">try await</span> <span class="kw">self</span>.siteCheckClient.checkAvailability(url)
+            <span class="kw">await</span> send(.checkResponseReceived(code))
+          } <span class="kw">catch</span> {
+            <span class="kw">await</span> send(.checkFailed(error.localizedDescription))
+          }
+        }
+
+      <span class="kw">case let</span> .checkResponseReceived(code):
+        state.status = .online(statusCode: code)
+        <span class="kw">return</span> .none
+
+      <span class="kw">case let</span> .checkFailed(msg):
+        state.status = .offline(message: msg)
+        <span class="kw">return</span> .none
+      }
+    }
+  }
+}
+
+<span class="com">// =========================================================================</span>
+<span class="com">// File 3: Tests/SiteCheckFeatureTests.swift (Zero mock files!)</span>
+<span class="com">// =========================================================================</span>
+<span class="kw">import</span> <span class="tp">Testing</span>
+<span class="kw">import</span> <span class="tp">ComposableArchitecture</span>
+
+<span class="kw">@Suite</span>(<span class="str">"SiteCheckFeature Tests"</span>)
+<span class="kw">struct</span> <span class="tp">SiteCheckFeatureTests</span> {
+  <span class="kw">@Test</span>
+  <span class="kw">func</span> checkButtonReturnsOnline() <span class="kw">async</span> {
+    <span class="kw">let</span> store = <span class="tp">TestStore</span>(
+      initialState: <span class="tp">SiteCheckFeature</span>.<span class="tp">State</span>(urlString: <span class="str">"https://apple.com"</span>)
+    ) {
+      <span class="tp">SiteCheckFeature</span>()
+    } withDependencies: {
+      <span class="com">// INLINE FAKE: No Mock class required! Overrides the closure directly:</span>
+      $0.siteCheckClient.checkAvailability = { _ <span class="kw">in</span> <span class="str">200</span> }
+    }
+
+    <span class="kw">await</span> store.send(.checkButtonTapped) {
+      $0.status = .checking
+    }
+
+    <span class="kw">await</span> store.receive(\.checkResponseReceived) {
+      $0.status = .online(statusCode: <span class="str">200</span>)
+    }
+  }
+}</code></pre>
+
+    <h2>What TCA Tests Enforce (The 3 Golden Rules)</h2>
+    <div class="box">
+      <p>Testing in TCA is not just checking a variable; it enforces <strong>100% state consistency and flow proof</strong>:</p>
+      <ol style="margin-bottom: 0;">
+        <li><strong>Every state mutation must be accounted for:</strong> If an action changes <code>state.status</code> from <code>.idle</code> to <code>.checking</code>, you <em>must</em> assert it inside the trailing closure. If you forget to assert a state change, TCA fails the test.</li>
+        <li><strong>Every background effect must be caught:</strong> If an action triggers a background effect that feeds an action back into the store (e.g. <code>.checkResponseReceived(200)</code>), you <em>must</em> catch it using <code>await store.receive(...)</code>. If an unasserted effect action arrives, TCA fails the test.</li>
+        <li><strong>Zero unhandled work left behind:</strong> When your test function finishes, there cannot be any lingering timers, uncompleted network tasks, or in-flight tasks. Everything must be resolved cleanly.</li>
+      </ol>
+      <p style="margin-top: 0.75rem;"><em>In one sentence:</em> TCA tests guarantee that <strong>"Given starting state X, when the user performs action Y, exactly effect Z executes, and the application ends up in state W."</strong></p>
+    </div>
+
+    <h2>Why This Is Different from OOP</h2>
+    <div class="box">
+      <p><strong>The 3 Big Differences:</strong></p>
+      <ol>
+        <li><strong>No mock file:</strong> You never create a <code>MockSiteCheckClient.swift</code> file.</li>
+        <li><strong>Override single endpoint:</strong> You set <code>checkAvailability</code>. You don't write a single line of code for <code>fetchHistory</code>, <code>clearHistory</code>, or other unused endpoints.</li>
+        <li><strong>Inline right in the test:</strong> The fake behavior lives inside the test function itself. Each test customizes only what it cares about without shared mock state.</li>
+      </ol>
+      <p><strong>In Plain Terms:</strong></p>
+      <ul>
+        <li><strong>OOP (Protocol):</strong> To change 1 behavior, you have to create a whole fake employee who implements the entire job description.</li>
+        <li><strong>TCA (Closure Struct):</strong> You just replace the 1 tool on the workbench you're using for this test.</li>
+      </ul>
+    </div>
+
+    <h2>The Universal Test Pattern: Arrange, Act, Assert (AAA)</h2>
+    <div class="box">
+      <p>Every unit test in software engineering follows 3 distinct phases:</p>
+      <pre><code><span class="kw">@Test</span>
+<span class="kw">func</span> clearHistoryRemovesAllItems() <span class="kw">async</span> {
+
+  <span class="com">// 1. ARRANGE (The Setup before anything runs)</span>
+  <span class="com">// You set starting state AND plug in your fake tools:</span>
+  <span class="kw">let</span> store = <span class="tp">TestStore</span>(
+    initialState: <span class="tp">HistoryFeature</span>.<span class="tp">State</span>(items: [item1, item2])
+  ) {
+    <span class="tp">HistoryFeature</span>()
+  } withDependencies: {
+    <span class="com">// Setup fake tools on the workbench here before the action runs:</span>
+    $0.siteCheckClient.clearHistory = { }
+  }
+
+  <span class="com">// 2. ACT (The Action happens)</span>
+  <span class="com">// Simulate user interaction:</span>
+  <span class="kw">await</span> store.send(.clearAllTapped) {
+
+    <span class="com">// 3. ASSERT (Verify the outcome)</span>
+    <span class="com">// Check that state changed as expected:</span>
+    $0.items = []
+  }
+}</code></pre>
+      <p>Notice: <code>withDependencies</code> is strictly the <strong>Arrange</strong> step. It configures the fake tools on the workbench <em>before</em> the user action executes.</p>
+    </div>
+
+    <h2>Interactive Check</h2>
+    <div class="quiz-card">
+      <div class="quiz-title">Why model dependencies as closure structs instead of protocols?</div>
+      <p>Select the correct architectural explanation:</p>
+
+      <div class="quiz-options">
+        <label class="quiz-option" id="opt-1" onclick="checkAnswer(1)">
+          <input type="radio" name="quiz" id="radio-1">
+          <span>Closure structs allow inline mocking and overriding single endpoints in unit tests.</span>
+        </label>
+        <label class="quiz-option" id="opt-2" onclick="checkAnswer(2)">
+          <input type="radio" name="quiz" id="radio-2">
+          <span>Swift protocols cannot participate in Swift 6 concurrency or Sendable data structures.</span>
+        </label>
+        <label class="quiz-option" id="opt-3" onclick="checkAnswer(3)">
+          <input type="radio" name="quiz" id="radio-3">
+          <span>TCA macros fail compilation if features touch any custom Swift protocol definitions.</span>
+        </label>
+      </div>
+
+      <div class="quiz-feedback" id="feedback-box"></div>
+    </div>
+
+    <div class="primary-source">
+      <p><strong>Recommended reading:</strong> <a href="https://swiftpackageindex.com/pointfreeco/swift-composable-architecture/main/documentation/composablearchitecture/dependencymanagement" target="_blank">Point-Free Documentation: Dependency Management</a>.</p>
+      <p>Ask questions in chat, or let your assistant know when you are ready for Lesson 7 (Handling cancellation and race conditions with effects).</p>
+    </div>
+  </main>
+
+  <script>
+    function checkAnswer(selected) {
+      const options = [document.getElementById('opt-1'), document.getElementById('opt-2'), document.getElementById('opt-3')];
+      const feedback = document.getElementById('feedback-box');
+
+      options.forEach(opt => {
+        opt.classList.remove('correct', 'incorrect');
+      });
+
+      if (selected === 1) {
+        options[0].classList.add('correct');
+        feedback.className = 'quiz-feedback show-correct';
+        feedback.innerHTML = '<strong>Correct!</strong> With closure structs, you don\'t have to create dummy test classes. You can stub individual closures inline directly inside your unit test or Xcode preview!';
+      } else {
+        options[selected - 1].classList.add('incorrect');
+        options[0].classList.add('correct');
+        feedback.className = 'quiz-feedback show-incorrect';
+        if (selected === 2) {
+          feedback.innerHTML = '<strong>Incorrect.</strong> Swift protocols support concurrency fine, but require rigid conforming types for every test scenario.';
+        } else {
+          feedback.innerHTML = '<strong>Incorrect.</strong> TCA does not prohibit protocols; closure structs are simply far more ergonomic for testing.';
+        }
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lesson 0002: Actions and Pure Reducer Functions</title>
+  <style>
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
+      
+      --swift-orange: #f05138;
+      --swift-orange-light: #fa7343;
+      --swift-gradient: linear-gradient(135deg, #fa7343 0%, #f05138 100%);
+      
+      --bg-primary: #ffffff;
+      --bg-secondary: #fbfbfd;
+      --bg-card: #f5f5f7;
+      --bg-code: #1c1c1e;
+      --text-code: #f2f2f7;
+      
+      --text-primary: #1d1d1f;
+      --text-secondary: #6e6e73;
+      --border: #d2d2d7;
+      
+      --code-keyword: #fc5fa8;
+      --code-type: #5dd8ff;
+      --code-string: #fc6a5d;
+      --code-comment: #6c7986;
+      --code-prop: #41a7fc;
+      
+      --color-correct: #34c759;
+      --color-incorrect: #ff3b30;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-primary: #000000;
+        --bg-secondary: #161617;
+        --bg-card: #1c1c1e;
+        --bg-code: #121214;
+        --text-code: #f2f2f7;
+        
+        --text-primary: #f5f5f7;
+        --text-secondary: #a1a1a6;
+        --border: #38383a;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.6;
+      margin: 0;
+      padding: 3rem 1.5rem 6rem;
+      display: flex;
+      justify-content: center;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 740px;
+    }
+
+    header {
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 1.5rem;
+      margin-bottom: 2.5rem;
+    }
+
+    .nav-links {
+      margin-bottom: 1rem;
+      font-size: 0.9rem;
+    }
+
+    .nav-links a {
+      color: var(--swift-orange);
+      text-decoration: none;
+    }
+
+    .badge {
+      display: inline-block;
+      background: var(--swift-gradient);
+      color: #ffffff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      margin-bottom: 0.75rem;
+    }
+
+    h1 {
+      font-size: 2.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0 0 0.5rem;
+    }
+
+    h2 {
+      font-size: 1.45rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin-top: 2.5rem;
+      margin-bottom: 0.75rem;
+      color: var(--text-primary);
+    }
+
+    p {
+      margin: 0 0 1.25rem;
+      color: var(--text-primary);
+    }
+
+    .mission-note {
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+    }
+
+    pre {
+      background-color: var(--bg-code);
+      color: var(--text-code);
+      border-radius: 12px;
+      padding: 1.25rem;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      line-height: 1.5;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+      margin: 1.25rem 0 2rem;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.9em;
+      padding: 0.15em 0.35em;
+      border-radius: 4px;
+      background-color: var(--bg-card);
+      color: var(--swift-orange);
+    }
+
+    pre code {
+      background: none;
+      padding: 0;
+      color: inherit;
+    }
+
+    .kw { color: var(--code-keyword); font-weight: 600; }
+    .tp { color: var(--code-type); }
+    .str { color: var(--code-string); }
+    .com { color: var(--code-comment); font-style: italic; }
+    .prop { color: var(--code-prop); }
+
+    .box {
+      background-color: var(--bg-card);
+      border-left: 4px solid var(--swift-orange);
+      border-radius: 0 10px 10px 0;
+      padding: 1.25rem 1.5rem;
+      margin: 2rem 0;
+    }
+
+    .box strong {
+      color: var(--swift-orange);
+    }
+
+    .quiz-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem;
+      margin: 2rem 0;
+    }
+
+    .quiz-title {
+      font-size: 1.15rem;
+      font-weight: 600;
+      margin-top: 0;
+      margin-bottom: 0.75rem;
+    }
+
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      margin-top: 1rem;
+    }
+
+    .quiz-option {
+      background: var(--bg-primary);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.05s ease;
+      font-size: 0.95rem;
+      text-align: left;
+      color: var(--text-primary);
+      width: 100%;
+    }
+
+    .quiz-option:hover {
+      border-color: var(--swift-orange);
+    }
+
+    .quiz-option:active {
+      transform: scale(0.99);
+    }
+
+    .quiz-option input[type="radio"] {
+      accent-color: var(--swift-orange);
+      transform: scale(1.15);
+      cursor: pointer;
+    }
+
+    .quiz-option.correct {
+      border-color: var(--color-correct);
+      background-color: rgba(52, 199, 89, 0.1);
+      font-weight: 500;
+    }
+
+    .quiz-option.incorrect {
+      border-color: var(--color-incorrect);
+      background-color: rgba(255, 59, 48, 0.1);
+    }
+
+    .quiz-feedback {
+      margin-top: 1.25rem;
+      padding: 1rem 1.25rem;
+      border-radius: 10px;
+      display: none;
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+
+    .quiz-feedback.show-correct {
+      display: block;
+      background-color: rgba(52, 199, 89, 0.12);
+      border: 1px solid var(--color-correct);
+      color: var(--text-primary);
+    }
+
+    .quiz-feedback.show-incorrect {
+      display: block;
+      background-color: rgba(255, 59, 48, 0.12);
+      border: 1px solid var(--color-incorrect);
+      color: var(--text-primary);
+    }
+
+    .primary-source {
+      margin-top: 3.5rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+    }
+
+    .primary-source a {
+      color: var(--swift-orange);
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .primary-source a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <div class="nav-links">
+      <a href="0001-modeling-state-with-value-types.html">&larr; Back to Lesson 0001</a>
+    </div>
+
+    <header>
+      <span class="badge">Swift &amp; TCA Fundamentals</span>
+      <h1>Lesson 0002: Actions and Pure Reducer Functions</h1>
+      <p class="mission-note">Mission: Building <em>IsItDown</em>, a site availability checker app.</p>
+    </header>
+
+    <h2>What is an action?</h2>
+    <p>In Lesson 1, we modeled <code>SiteCheckState</code>. But state never changes on its own. In TCA, state changes only when an <strong>Action</strong> occurs.</p>
+
+    <p>Actions are represented as an <code>enum</code>. Each case represents an event, either from user interaction (tapping a button, typing in a field) or from the external world (a network response arriving):</p>
+
+    <pre><code><span class="kw">enum</span> <span class="tp">SiteCheckAction</span>: <span class="tp">Equatable</span>, <span class="tp">Sendable</span> {
+  <span class="kw">case</span> urlChanged(<span class="tp">String</span>)
+  <span class="kw">case</span> checkButtonTapped
+  <span class="kw">case</span> checkResponseReceived(statusCode: <span class="tp">Int</span>)
+  <span class="kw">case</span> checkFailed(message: <span class="tp">String</span>)
+}</code></pre>
+
+    <h2>What is a reducer?</h2>
+    <p>A <strong>reducer</strong> is a function that takes two inputs:</p>
+    <ol>
+      <li>The current state (passed with <code>inout</code> so it can be mutated).</li>
+      <li>The incoming action.</li>
+    </ol>
+
+    <p>The reducer switches over the action and mutates state synchronously:</p>
+
+    <pre><code><span class="kw">func</span> <span class="prop">reduce</span>(state: <span class="kw">inout</span> <span class="tp">SiteCheckState</span>, action: <span class="tp">SiteCheckAction</span>) {
+  <span class="kw">switch</span> action {
+  <span class="kw">case let</span> .urlChanged(newUrl):
+    state.urlString = newUrl
+    state.status = .idle
+
+  <span class="kw">case</span> .checkButtonTapped:
+    state.status = .checking
+
+  <span class="kw">case let</span> .checkResponseReceived(code):
+    state.status = .online(statusCode: code)
+
+  <span class="kw">case let</span> .checkFailed(errorMsg):
+    state.status = .offline(message: errorMsg)
+  }
+}</code></pre>
+
+    <div class="box">
+      <p><strong>The concept of inout in Swift:</strong></p>
+      <p>In Swift, function parameters are constant values (<code>let</code>) by default. Without <code>inout</code>, trying to modify a parameter produces a compiler error: <em>"Cannot assign to value: parameter is a 'let' constant."</em></p>
+      <p>The <code>inout</code> keyword tells Swift to allow in-place modification of the argument passed to it.</p>
+      <p><em>The analogy:</em> Think of a shared clipboard at a doctor's desk. The receptionist hands you the clipboard (<code>inout state</code>), you write your updated details directly on it, and hand it back. The clipboard itself is updated directly.</p>
+    </div>
+
+    <h2>Concrete inout code example</h2>
+    <p>Compare standard parameters with an <code>inout</code> parameter:</p>
+
+    <pre><code><span class="com">// 1. Standard function (fails to compile if you try to mutate)</span>
+<span class="kw">func</span> <span class="prop">resetBad</span>(state: <span class="tp">SiteCheckState</span>) {
+  <span class="com">// ERROR: Cannot assign to property: 'state' is a 'let' constant</span>
+  <span class="com">// state.status = .idle</span>
+}
+
+<span class="com">// 2. inout function (mutates the caller's variable directly)</span>
+<span class="kw">func</span> <span class="prop">resetGood</span>(state: <span class="kw">inout</span> <span class="tp">SiteCheckState</span>) {
+  state.status = .idle <span class="com">// Allowed: modifies state in place</span>
+}
+
+<span class="com">// 3. Calling an inout function:</span>
+<span class="kw">var</span> <span class="prop">myState</span> = <span class="tp">SiteCheckState</span>(urlString: <span class="str">"https://apple.com"</span>, status: .checking)
+
+<span class="com">// Note the required '&amp;' symbol: it explicitly acknowledges the mutation</span>
+<span class="prop">resetGood</span>(state: &amp;<span class="prop">myState</span>)
+
+<span class="prop">print</span>(<span class="prop">myState</span>.status) <span class="com">// Prints: Status.idle</span></code></pre>
+
+    <p>Notice the <code>&amp;</code> symbol when calling the function. Swift requires <code>&amp;</code> at the call site so you can always see where a variable might be mutated by another function.</p>
+
+    <h2>Why pure state mutation matters</h2>
+    <p>Notice what this function does <strong>not</strong> do:</p>
+    <ul>
+      <li>It does not make a network call directly.</li>
+      <li>It does not read from disk.</li>
+      <li>It does not touch UI elements.</li>
+    </ul>
+
+    <p>Because it is a pure synchronous function, it is 100% deterministic. If you pass an identical starting state and an identical action, it will <em>always</em> produce the exact same mutated state. This makes unit testing effortless.</p>
+
+    <h2>Folder structure: Where domain models live</h2>
+    <p>In real-world TCA apps, domain models stay decoupled from screen features. Here is how files are organized in a standard project:</p>
+
+    <pre><code>IsItDown/
+├── App/
+│   └── IsItDownApp.swift          <span class="com">// App entry point and root Store</span>
+│
+├── Models/                        <span class="com">// Shared domain models (no TCA imports)</span>
+│   ├── SiteStatus.swift           <span class="com">// enum SiteStatus</span>
+│   └── CheckRecord.swift          <span class="com">// struct CheckRecord</span>
+│
+├── Features/                      <span class="com">// One folder per screen or user flow</span>
+│   ├── SiteCheck/
+│   │   ├── SiteCheckFeature.swift <span class="com">// @Reducer: State, Action, body</span>
+│   │   └── SiteCheckView.swift    <span class="com">// SwiftUI View bound to StoreOf</span>
+│   └── History/
+│       ├── HistoryFeature.swift   <span class="com">// History list reducer</span>
+│       └── HistoryView.swift      <span class="com">// History list view</span>
+│
+└── Clients/                       <span class="com">// External side effects</span>
+    └── NetworkClient.swift        <span class="com">// HTTP requests &amp; site pinging</span></code></pre>
+
+    <div class="box">
+      <p><strong>Three organizational rules to follow:</strong></p>
+      <ol style="margin-bottom: 0;">
+        <li><strong>Models have zero UI or TCA dependencies:</strong> <code>SiteStatus.swift</code> and <code>CheckRecord.swift</code> import only Foundation. They do not know about screens, buttons, or reducers.</li>
+        <li><strong>Features own their State and Action:</strong> Each screen folder keeps its feature reducer and its SwiftUI view side-by-side.</li>
+        <li><strong>Scaling to large codebases:</strong> In large teams, the <code>Models/</code> folder is extracted into an independent Swift Package target so feature modules can share models without compiling each other's views.</li>
+      </ol>
+    </div>
+
+    <h2>Interactive check</h2>
+    <div class="quiz-card">
+      <div class="quiz-title">Why should the reducer function never make network calls directly inside its body?</div>
+      <p>Select the correct architectural explanation:</p>
+
+      <div class="quiz-options">
+        <label class="quiz-option" id="opt-1" onclick="checkAnswer(1)">
+          <input type="radio" name="quiz" id="radio-1">
+          <span>Direct side effects break determinism and make state changes untestable.</span>
+        </label>
+        <label class="quiz-option" id="opt-2" onclick="checkAnswer(2)">
+          <input type="radio" name="quiz" id="radio-2">
+          <span>Swift compilers refuse compilation of networking code inside any functions.</span>
+        </label>
+        <label class="quiz-option" id="opt-3" onclick="checkAnswer(3)">
+          <input type="radio" name="quiz" id="radio-3">
+          <span>Inout parameters automatically terminate any active network connections on return.</span>
+        </label>
+      </div>
+
+      <div class="quiz-feedback" id="feedback-box"></div>
+    </div>
+
+    <div class="primary-source">
+      <p><strong>Recommended reading:</strong> <a href="https://pointfreeco.github.io/swift-composable-architecture/main/documentation/composablearchitecture/yourfirstfeature" target="_blank">Point-Free: Your First TCA Feature</a>.</p>
+      <p>Ask questions in chat, or tell your assistant when you are ready for Lesson 3 (wrapping this in TCA's official <code>@Reducer</code> macro).</p>
+    </div>
+  </main>
+
+  <script>
+    function checkAnswer(selected) {
+      const options = [document.getElementById('opt-1'), document.getElementById('opt-2'), document.getElementById('opt-3')];
+      const feedback = document.getElementById('feedback-box');
+
+      options.forEach(opt => {
+        opt.classList.remove('correct', 'incorrect');
+      });
+
+      if (selected === 1) {
+        options[0].classList.add('correct');
+        feedback.className = 'quiz-feedback show-correct';
+        feedback.innerHTML = '<strong>Correct!</strong> A reducer must be a pure function. Side effects like network requests must be returned as Effects to be executed outside the reducer, keeping the reducer 100% deterministic and testable.';
+      } else {
+        options[selected - 1].classList.add('incorrect');
+        options[0].classList.add('correct');
+        feedback.className = 'quiz-feedback show-incorrect';
+        if (selected === 2) {
+          feedback.innerHTML = '<strong>Incorrect.</strong> The compiler allows async calls, but running them inside a pure state transition violates architectural rules.';
+        } else {
+          feedback.innerHTML = '<strong>Incorrect.</strong> The inout keyword does not touch or cancel network connections.';
+        }
+      }
+    }
+  </script>
+</body>
+</html>
